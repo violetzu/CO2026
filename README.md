@@ -1,136 +1,35 @@
-## This is the repository of Computer Organization 2026, NYCU.
+# RISC-V CPU 實作與 FPGA 部署（東海大學 計算機組織 F-04）
 
-This course aims to introduce the design and implementation of a simple CPU. 
-You’ll learn both concept and implementation from a series of labs.
+東海大學資工系「計算機組織」F-04 RISC-V Pipeline CPU 實驗教材。
+以陽明交大 [CO2026](https://github.com/nycu-caslab/CO2026) 的 Lab3（單週期 CPU）為基礎，把完成的 CPU 部署到 Digilent Arty A7-100T FPGA，執行 C 程式並透過 UART 印出 HELLO WORLD；延伸題改用 Lab4 的五級管線 CPU。
 
-Check the [lecture website](https://people.cs.nycu.edu.tw/~ttyeh/course/2026_Spring/CS10014/outline.html) for the schedule and the lecture slides.
+## 內容
 
-## [Lab 0: Environment Setup & simple Verilog practice](https://github.com/nycu-caslab/CO2026/tree/main/Lab0)
+| 資料夾 | 說明 |
+|---|---|
+| [`tutorial/`](tutorial/) | 完整教學：[Markdown 版](tutorial/RISC-V_CPU_FPGA_完整教學.md)（可直接在 GitHub 閱讀）與 Word 版（`.docx`），含 Ripes、Lab3、FPGA 平台、Vivado、燒錄、Tera Term、Pipeline 延伸 |
+| [`cpu_fpga/`](cpu_fpga/) | FPGA 平台範本（Arty A7-100T）：完成 Lab3 後，把自己的模組複製到 `cpu_fpga/hw/`，依 `SingleCycleCPU_FPGA.v` 的 TODO 接線，再用 `build.tcl` 產生 bitstream |
+| [`nycu_original/`](nycu_original/) | 陽明交大 CO2026 原始實驗（Lab0～Lab5），未修改 |
 
-The lab 0 aims to set up the environment for the following labs. You can follow the README in the `Lab0` directory to set up the environment and get familiar with the tools we will use in the following labs. We recommend you to have a brief understanding with [GTKWave](https://gtkwave.sourceforge.net/) and [Verilator](https://www.veripool.org/verilator/), which we will use in future projects. 
+## 流程概覽
 
+1. **環境**：Windows + WSL2（Ubuntu 24.04），安裝 Verilator 5.x、Icarus Verilog、GTKWave
+2. **Ripes**：用 [ripes.dk](https://ripes.dk/) 認識單週期／管線 CPU，並產生測試程式
+3. **Lab3**：完成單週期 CPU（含 FPGA 上 C 程式需要的 lui、slli）
+4. **FPGA 平台**：模組複製到 `cpu_fpga/hw/`，`sim/run_sim.sh` 模擬通過
+5. **Vivado 2025.2**（ML Standard，免費）：`source build.tcl` 建置、燒錄
+6. **Tera Term**：115200 baud，看到 HELLO WORLD 即完成
+7. **延伸**：Lab4 Pipeline CPU，同一個平台自動偵測 `PipelineCPU_FPGA.v`
 
-## Lab 1 - Lab 4: From Single Cycle CPU to Advanced Pipeline CPU
+詳細步驟見 [tutorial/RISC-V_CPU_FPGA_完整教學.md](tutorial/RISC-V_CPU_FPGA_完整教學.md)。
 
-- [Lab 1: Assembly Programming](https://github.com/nycu-caslab/CO2026/tree/main/Lab1)
-- [Lab 2: Basic ALU Design Flow](https://github.com/nycu-caslab/CO2026/tree/main/Lab2)
-- [Lab 3: Single Cycle CPU](https://github.com/nycu-caslab/CO2026/tree/main/Lab3)
-- [Lab 4: Advance Pipeline CPU](https://github.com/nycu-caslab/CO2026/tree/main/Lab4)
+## 相關資源
 
-These four labs cover some fundamental concepts of CPUs. We will start from assembly language, move through the CPU components, then build a single-cycle CPU, and finally transition to a pipelined CPU. 
-During the implementation of the branch instructions of the pipelined version, we will introduce a forwarding unit and hazard detection.
+- 課程雲端（安裝檔、原始參考教材）：<https://drive.google.com/drive/folders/1Gvidqu4_A1oPjXal06ZeyBTrnEQH-w8V?usp=sharing>
+- 陽明交大 計算機組織（CS10014）課程網頁：<https://people.cs.nycu.edu.tw/~ttyeh/course/2026_Spring/CS10014/outline.html>
+- 陽明交大 CO2026 原始 repo：<https://github.com/nycu-caslab/CO2026>
 
-We will provide the following template to serve as a reference for the implementation of these four labs.
-```java
-├── Lab1
-│   ├── lab1_template
-│   │   ├── p0_xor_trick
-│   │   │   ├── main.c
-│   │   │   ├── main.s
-│   │   │   ├── makefile
-│   │   │   └── testcases
-│   │   ├── p1_operators
-│   │   │   ├── main.c
-│   │   │   ├── main.s
-│   │   │   ├── makefile
-│   │   │   └── testcases
-│   │   ├── p2_max_element
-│   │   │   ├── main.c
-│   │   │   ├── main.s
-│   │   │   ├── makefile
-│   │   │   └── testcases
-│   │   ├── p3_dp
-│   │   │   ├── main.c
-│   │   │   ├── main.s
-│   │   │   ├── makefile
-│   │   │   └── testcases
-│   │   └── p4_recursive
-│   │       ├── main.c
-│   │       ├── main.s
-│   │       ├── makefile
-│   │       └── testcases
-│   └── utils
-├── Lab2
-│   └── lab2_template
-│       ├── ALUCtrl.v
-│       ├── ALU.v
-│       ├── makefile
-│       ├── Multiplier.v
-│       └── tests
-├── Lab3
-│   ├── lab3_template
-│   │   ├── Adder.v
-│   │   ├── ALUCtrl.v
-│   │   ├── ALU.v
-│   │   ├── BranchComp.v
-│   │   ├── Control.v
-│   │   ├── DataMemory.v
-│   │   ├── example_testbench.cpp
-│   │   ├── ImmGen.v
-│   │   ├── InstructionMemory.v
-│   │   ├── makefile
-│   │   ├── Mux2to1.v
-│   │   ├── Mux3to1.v
-│   │   ├── PC.v
-│   │   ├── Register.v
-│   │   ├── ShiftLeftOne.v
-│   │   ├── SingleCycleCPU.v
-│   │   ├── TEST_INSTRUCTIONS.asm
-│   │   └── TEST_INSTRUCTIONS.txt
-│   └── validate_zip.sh
-└── Lab4
-    └── README.md
-```
+## 來源
 
-## [Lab 5: Implementing a Cache Manager](https://github.com/nycu-caslab/CO2026/tree/main/Lab5)
-
-You’ll design a cache manager to manage the cache table and data in cache, we are providing the code of the simulator, but you need to implement the remaining cache manager to finish the lab.
-
-<!-- There are no restrictions about the implementation of your cache, and there are no specified block size requirement also. As long as the cache operates correctly, both "Direct Mapped" and "Set Associative Cache" are acceptable. Additionally, you are free to design the Cache replacement policy and update policy as you see fit.
-
-```c
-├── lab5
-│   ├── includes
-│   │   ├── Block.h             // the basic unit of cache
-│   │   ├── Cache.h             // maintains a vector of block
-│   │   ├── CacheManager.h      // maintains a cache and descirbe cache policy
-│   │   ├── Evaluator.h         // evaluates cache manager
-│   │   └── Memory.h            // the abstraction of physical memory
-│   ├── Makefile
-│   ├── process.py              // convert a serial of memory address to memory operation ( Trace.txt -> testcase.txt )
-│   ├── sample
-│   │   ├── CacheManager.cpp    // LRU sample
-│   │   └── CacheManager.h      // LRU sample
-│   ├── src                      
-│   │   ├── Block.cpp
-│   │   ├── Cache.cpp
-│   │   ├── CacheManager.cpp
-│   │   ├── Evaluator.cpp
-│   │   ├── main.cpp
-│   │   └── Memory.cpp
-│   ├── testcase.txt            // contains a serial of read write memory operation log
-│   └── Trace.txt
-``` -->
-
-## [Appendix: Running Compiled C on Lab 4 CPU using FPGA](https://github.com/nycu-caslab/CO2026/blob/main/CO-FPGA/CO-FPGA.pdf)
-
-If you are interested about running some compiled C on your lab 4 CPU using FPGA (Digilent Nexys A7-100t), you can use the kits we provide below and follow the steps and demonstrations shown in the [***instruction pdf***](https://github.com/nycu-caslab/CO2026/blob/main/CO-FPGA/CO-FPGA.pdf), provided under the `CO-FPGA` directory.
-
-This kit provides special library containing `printf()`, `getchar()` and boot function, linker script to perform specific memory layout, UART TX and RX circuits and so.
-
-Please keep in mind that the supported instructions for the lab 4 CPU is extremely limited, it is only capable of running some basic C programs.
-```java
-├── CO-FPGA
-│   ├── Bitstream
-│   │   └── cpu_top.bit       // generated bit file
-│   ├── COCPU_nexys
-│   │   ├── COCPU_nexys.srcs/ // HW source code here
-│   │   └── COCPU_nexys.xpr
-│   ├── CO-FPGA.pdf           // instructions pdf
-│   └── SW_dev
-│       ├── cpu_lib.c
-│       ├── cpu_lib.h         // extremely minimal library for your lab CPU.
-│       ├── hello.c           // write your hello world here
-│       ├── hello.ld
-│       └── Makefile          // Makefile to make everything
-```
+- `nycu_original/`：National Yang Ming Chiao Tung University, Computer Organization 2026（nycu-caslab/CO2026）
+- `cpu_fpga/`：改寫自 F-04 官方單元三 FPGA 平台，移植到 Arty A7-100T
